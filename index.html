@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruleta del Naxo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: fiesta, chacota entre amigos, ruidosa y alegre
+   IDEA: una ruleta de feria con luces, como de kermesse
+   PICTURE: la ruleta arcoíris gigante al centro, gatitos bailando a los lados
+   COLOUR and TYPE: fondo morado profundo, arcoíris saturado, amarillo neón de acento; Lilita One + Nunito
+   LAYOUT: gatos | ruleta + botón | gatos; en celular los gatos arriba y abajo */
+:root{color-scheme:dark;--bg:#2a0d4a;--bg2:#4b1580;--ink:#fff7e6;--acc:#ffe14d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 30%,var(--bg2),var(--bg) 70%);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{text-align:center;padding:24px 16px 4px}
+h1{font:400 clamp(32px,6vw,56px)/1.05 "Lilita One",sans-serif;margin:0;text-wrap:balance;text-shadow:0 4px 0 #0006}
+h1 span{background:linear-gradient(90deg,#ff4d4d,#ffa64d,#ffe14d,#4dff88,#4db8ff,#b84dff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fecha{opacity:.85;margin:6px 0 0;font-weight:800}
+main{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;max-width:1240px;margin:0 auto;padding:12px 16px 32px}
+.cats{display:flex;flex-direction:column;align-items:center;gap:18px}
+.cat{width:clamp(90px,12vw,150px);animation:baile .6s ease-in-out infinite alternate;transform-origin:50% 95%}
+.cat:nth-child(2){animation-delay:-.3s;animation-name:baile2}
+.cat:nth-child(3){animation-delay:-.15s}
+.cats.der .cat{animation-direction:alternate-reverse}
+@keyframes baile{0%{transform:rotate(-14deg) translateY(0)}100%{transform:rotate(14deg) translateY(-18px)}}
+@keyframes baile2{0%{transform:rotate(10deg) translateY(-14px) scaleX(-1)}100%{transform:rotate(-10deg) translateY(0) scaleX(-1)}}
+.centro{display:flex;flex-direction:column;align-items:center;gap:20px}
+.rueda{position:relative;width:min(440px,80vw);aspect-ratio:1}
+.rueda canvas{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 10px #ffe14d,0 0 0 18px #ff4dc4,0 20px 50px #000a;transition:transform 5s cubic-bezier(.12,.8,.18,1)}
+.puntero{position:absolute;top:-22px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:22px solid transparent;border-right:22px solid transparent;border-top:44px solid #fff;filter:drop-shadow(0 4px 2px #0008);z-index:2}
+.eje{position:absolute;inset:50%;width:70px;height:70px;margin:-35px;border-radius:50%;background:#fff;color:#2a0d4a;display:grid;place-items:center;font:400 22px "Lilita One";box-shadow:0 4px 10px #0007}
+button{font:400 clamp(26px,4vw,36px)/1 "Lilita One",sans-serif;color:#2a0d4a;background:var(--acc);border:0;border-radius:999px;padding:22px 56px;min-height:72px;cursor:pointer;box-shadow:0 8px 0 #c9a800,0 14px 30px #0008;transition:transform .1s}
+button:hover{transform:translateY(-2px)}
+button:active{transform:translateY(6px);box-shadow:0 2px 0 #c9a800}
+button:disabled{opacity:.6;cursor:wait}
+button:focus-visible{outline:4px solid #fff;outline-offset:4px}
+.res{min-height:110px;text-align:center}
+.num{font:400 clamp(56px,10vw,96px)/1 "Lilita One";color:var(--acc);text-shadow:0 5px 0 #0007}
+.msg{font-weight:800;font-size:19px;max-width:34ch;margin:6px auto 0}
+.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@media(max-width:760px){main{grid-template-columns:1fr}.cats{flex-direction:row;justify-content:center}.cats.izq{order:-1}.cat{width:80px}}
+@media(prefers-reduced-motion:reduce){.cat{animation:none}.rueda canvas{transition-duration:.01s}}
+</style>
+</head>
+<body>
+<header>
+<h1>¿Qué tan <span>gay</span> es el Naxo hoy?</h1>
+<p class="fecha" id="fecha"></p>
+</header>
+<main>
+<div class="cats izq" id="izq"></div>
+<div class="centro">
+<div class="rueda"><div class="puntero"></div><canvas id="cv" width="880" height="880"></canvas><div class="eje">%</div></div>
+<button id="btn">¡GIRAR!</button>
+<div class="res" id="res"><div class="msg">Aprieta el botón y que decida la ruleta 🎡</div></div>
+</div>
+<div class="cats der" id="der"></div>
+</main>
+<script>
+{
+const cat=(c,s)=>`<svg class="cat" viewBox="0 0 120 150" aria-hidden="true">
+<path d="M88 118c22-4 30-30 18-44" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round"/>
+<ellipse cx="60" cy="112" rx="32" ry="30" fill="${c}"/>
+<ellipse cx="60" cy="118" rx="18" ry="20" fill="${s}"/>
+<path d="M28 60 22 18l26 22M92 60l6-42-26 22" fill="${c}"/>
+<path d="M30 52 27 28l14 13M90 52l3-24-14 13" fill="#ff9ec4"/>
+<circle cx="60" cy="62" r="34" fill="${c}"/>
+<ellipse cx="47" cy="60" rx="6" ry="8" fill="#222"/><ellipse cx="73" cy="60" rx="6" ry="8" fill="#222"/>
+<circle cx="49" cy="57" r="2.4" fill="#fff"/><circle cx="75" cy="57" r="2.4" fill="#fff"/>
+<path d="M56 72h8l-4 4z" fill="#ff6fa8"/>
+<path d="M60 76q-6 7-11 2M60 76q6 7 11 2" fill="none" stroke="#222" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="38" cy="74" r="5" fill="#ff9ec4" opacity=".7"/><circle cx="82" cy="74" r="5" fill="#ff9ec4" opacity=".7"/>
+<path d="M14 66h18M14 74l18-3M106 66H88M106 74l-18-3" stroke="#fff" stroke-width="1.6" opacity=".8"/>
+<path d="M30 92 10 72M90 92l20-20" stroke="${c}" stroke-width="10" stroke-linecap="round"/>
+<path d="M42 138v8M78 138v8" stroke="${c}" stroke-width="12" stroke-linecap="round"/>
+</svg>`;
+const L=[["#f5a24b","#ffe2bf"],["#555b66","#d9dde3"],["#f0f0f0","#ffd6e6"]];
+const R=[["#2b2b2b","#eee"],["#c97a3a","#fff1dd"],["#b9b0a6","#fff"]];
+document.getElementById('izq').innerHTML=L.map(([a,b])=>cat(a,b)).join('');
+document.getElementById('der').innerHTML=R.map(([a,b])=>cat(a,b)).join('');
+const d=new Date();
+document.getElementById('fecha').textContent='Medición oficial del '+d.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const N=20,cv=document.getElementById('cv'),x=cv.getContext('2d'),C=440,Rr=436;
+const col=i=>`hsl(${i*360/N},90%,${i%2?58:50}%)`;
+const dib=()=>{x.clearRect(0,0,880,880);for(let i=0;i<N;i++){
+ const a0=-Math.PI/2+i*2*Math.PI/N,a1=a0+2*Math.PI/N;
+ x.beginPath();x.moveTo(C,C);x.arc(C,C,Rr,a0,a1);x.closePath();x.fillStyle=col(i);x.fill();
+ x.strokeStyle='#fff8';x.lineWidth=3;x.stroke();
+ x.save();x.translate(C,C);x.rotate((a0+a1)/2);x.textAlign='right';x.textBaseline='middle';
+ x.font='44px "Lilita One", sans-serif';x.fillStyle='#fff';x.strokeStyle='#0007';x.lineWidth=6;
+ const t=(i*5)+'%';x.strokeText(t,Rr-24,0);x.fillText(t,Rr-24,0);x.restore();
+}};
+dib();document.fonts&&document.fonts.ready.then(dib);
+const msgs=[[10,'Heterosexual certificado. Hoy ni mira a los compadres. 🧱'],[25,'Casi nada… pero le gustó una canción de Taylor. 🎶'],[45,'Algo sospechoso: se echó crema de manos dos veces. 🧴'],[60,'Mitad y mitad, como completo con palta y mayo. 🌭'],[75,'Ya está tarareando a Lady Gaga sin darse cuenta. 💃'],[90,'Nivel alto: hoy combinó los calcetines con la polera. 🌈'],[99,'¡Casi al máximo! Ya pidió un Aperol. 🍹'],[100,'¡100%! Arcoíris total, que suene el Cha Cha Slide. 🏳️‍🌈✨']];
+const btn=document.getElementById('btn'),res=document.getElementById('res');
+let rot=0;
+btn.addEventListener('click',()=>{
+ btn.disabled=true;res.innerHTML='<div class="msg">Girando… 🥁</div>';
+ const p=Math.floor(Math.random()*101);
+ const seg=Math.min(19,Math.floor(p/5));
+ const inner=(p===100?4.5:(p%5))/5;
+ const target=(seg+0.1+inner*0.8)*360/N;
+ const base=rot-(rot%360);
+ rot=base+360*6+(360-target);
+ cv.style.transform=`rotate(${rot}deg)`;
+ const wait=matchMedia('(prefers-reduced-motion: reduce)').matches?50:5100;
+ setTimeout(()=>{
+  const m=msgs.find(([lim])=>p<=lim)[1];
+  res.innerHTML=`<div class="num pop">${p}%</div><div class="msg"></div>`;
+  res.querySelector('.msg').textContent='El Naxo hoy está '+p+'% gay. '+m;
+  btn.disabled=false;btn.textContent='¡OTRA VEZ!';
+ },wait);
+});
+}
+</script>
+</body>
+</html>
